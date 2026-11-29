@@ -1,10 +1,5 @@
-# GTA6War static challenge
+# GTA6War cinematic preview
 
-No server, Worker, database, dependencies or build step required. Deploy the repository root on a static host such as Cloudflare Pages. Framework preset: None. Build command: blank. Output directory: .
+This branch contains a static six-segment video sequence derived from the four source clips. The 1080p video assets are required in media/ and have not been uploaded via the connector. The standalone deploy ZIP contains the files. Do not publish this branch until the media folder is present and playback is verified.
 
-The homepage references Rockstar Games' official Jason and Lucia Robbery landscape artwork, matching the supplied reference. It is loaded from Rockstar's website, not bundled in this repository. A gradient remains as a fallback if the remote image is unavailable. Use artwork only with appropriate rights.
-
-This is a separate fan experience; it does not contain a playable game, nor does it replace the main GTA6War accounts, payments or leaderboard. The sponsor link opens externally; clicking it is sufficient to reveal the surprise, and no purchase or membership is required.
-
-## Cinematic preview branch
-Add the optimized video file as intro.mp4 in the root of this branch, then open cinematic.html. The homepage is intentionally unchanged until the media file has been added and playback is tested. The prerecorded fan intro has checkpoints at 16.14 and 55 seconds, optional sponsor visit, and keyboard/tap controls. No external ad is required to play the clip.
+Required names: intro.mp4, loading-1.mp4, loading-2-00.mp4, loading-2-01.mp4, loading-2-02.mp4, final.mp4. The loading UI starts at 16.14s, pauses at 42%, and offers an optional external group visit plus Continue. The second checkpoint is at the end of the loading clips (about 55 seconds); Enter plays the final scene. A separate reveal page follows. No backend or Worker needed.
