@@ -2,9 +2,11 @@
   "use strict";
 
   const GROUP_URL = "https://warikoo.link/r-3f42a71657074811";
+  const SITE_URL = "https://gta6war.online";
   const PAUSE_PERCENT = 42;
   const FREEZE_MARGIN_SEC = 0.09;
 
+  const stage = document.getElementById("stage");
   const video1 = document.getElementById("video1");
   const video2 = document.getElementById("video2");
   const video3 = document.getElementById("video3");
@@ -19,6 +21,11 @@
   const joinBtn = document.getElementById("join-btn");
   const startBtn = document.getElementById("start-btn");
   const audioBtn = document.getElementById("audio-btn");
+
+  const prankOverlay = document.getElementById("prank-overlay");
+  const confettiCanvas = document.getElementById("confetti-canvas");
+  const copyLinkBtn = document.getElementById("copy-link-btn");
+  const copyLinkLabel = document.getElementById("copy-link-label");
 
   const PHASE2_MESSAGES = [
     "Loading map data (.ymap)",
@@ -41,7 +48,13 @@
     "Finalizing Vice City session"
   ];
 
-  // States: INTRO -> LOAD_1 -> PAUSED_42 -> WAITING_RETURN -> LOAD_2 -> READY_100 -> FINAL
+  const READY_MESSAGES = [
+    "Session ready — Press Enter to launch Vice City",
+    "Streaming live Leonida world state",
+    "All game assets synced — Ready to start"
+  ];
+
+  // States: INTRO -> LOAD_1 -> PAUSED_42 -> WAITING_RETURN -> LOAD_2 -> READY_100 -> FINAL -> FINAL_ENDED -> PRANKED
   let state = "INTRO";
   let audioUnlocked = false;
   let currentPercent = 0;
@@ -50,6 +63,7 @@
   let statusIndex = 0;
   let joinClickedAt = 0;
   let leftTabSinceJoin = false;
+  let finalEndedAt = 0;
   let activeVideo = video1;
 
   function preloadVideo(videoEl) {
@@ -73,14 +87,14 @@
     }, 240);
   }
 
-  function startStatusCycle(messages) {
+  function startStatusCycle(messages, intervalMs = 2350) {
     stopStatusCycle();
     statusIndex = 0;
     setStatusMessage(messages[0], true);
     statusIntervalId = window.setInterval(() => {
       statusIndex = (statusIndex + 1) % messages.length;
       setStatusMessage(messages[statusIndex], true);
-    }, 2350);
+    }, intervalMs);
   }
 
   function stopStatusCycle() {
@@ -184,7 +198,7 @@
     setPercent(0);
     hud.classList.add("is-visible");
     hud.setAttribute("aria-hidden", "false");
-    spinner.classList.remove("is-paused", "is-done");
+    spinner.classList.remove("is-paused");
     startStatusCycle(PHASE2_MESSAGES);
 
     switchToVideo(video2);
@@ -243,7 +257,8 @@
 
     preloadVideo(video4);
     joinBtn.hidden = true;
-    spinner.classList.remove("is-paused", "is-done");
+    spinner.classList.remove("is-paused");
+    video3.loop = false;
     startStatusCycle(PHASE3_MESSAGES);
 
     switchToVideo(video3);
@@ -255,7 +270,7 @@
       const pct = PAUSE_PERCENT + Math.floor(ratio * (100 - PAUSE_PERCENT));
       setPercent(pct);
 
-      if (video3.ended || (Number.isFinite(video3.duration) && video3.currentTime >= video3.duration - FREEZE_MARGIN_SEC)) {
+      if (pct >= 100 || video3.ended || (Number.isFinite(video3.duration) && video3.currentTime >= video3.duration - 0.18)) {
         reachReady100();
         return;
       }
@@ -266,18 +281,21 @@
     rafId = window.requestAnimationFrame(tickPhase3);
   }
 
-  // End of Video 3: Freeze at 100%, show READY TO START + START [Enter] button
+  // Reached 100%: Keep Video 3 looping seamlessly in background + spinner alive + show START [Enter] button
   function reachReady100() {
     if (state !== "LOAD_2") return;
     state = "READY_100";
 
     cancelProgressLoop();
-    stopStatusCycle();
-    video3.pause();
-
     setPercent(100);
-    spinner.classList.add("is-done");
-    setStatusMessage("All game assets loaded", true);
+    spinner.classList.remove("is-paused");
+    startStatusCycle(READY_MESSAGES, 3200);
+
+    // Keep loading background video looping smoothly until user presses Enter / START
+    video3.loop = true;
+    if (video3.paused || video3.ended) {
+      safePlay(video3);
+    }
 
     readyIndicator.classList.add("is-visible");
     readyIndicator.setAttribute("aria-hidden", "false");
@@ -290,6 +308,8 @@
     state = "FINAL";
     unlockAudio();
 
+    stopStatusCycle();
+    video3.loop = false;
     startBtn.hidden = true;
     readyIndicator.classList.remove("is-visible");
     hud.classList.remove("is-visible");
@@ -298,14 +318,99 @@
     switchToVideo(video4);
   }
 
+  // Video 4 ended -> Hold final in-game frame and arm instant prank reveal on any mouse/key/touch input
+  function handleFinalVideoEnded() {
+    if (state !== "FINAL") return;
+    state = "FINAL_ENDED";
+    finalEndedAt = Date.now();
+    video4.pause();
+  }
+
+  // Trigger Gen-Z Rickroll / Prank Reveal screen + confetti burst
+  function showPrankReveal() {
+    if (state !== "FINAL_ENDED") return;
+    state = "PRANKED";
+
+    if (audioBtn) audioBtn.classList.add("is-hidden");
+    stage.classList.add("is-pranked");
+    prankOverlay.hidden = false;
+    prankOverlay.setAttribute("aria-hidden", "false");
+
+    window.requestAnimationFrame(() => {
+      prankOverlay.classList.add("is-visible");
+      launchConfetti();
+    });
+  }
+
+  // Lightweight neon Vice-City confetti burst
+  function launchConfetti() {
+    if (!confettiCanvas) return;
+    const ctx = confettiCanvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    confettiCanvas.width = Math.floor(width * dpr);
+    confettiCanvas.height = Math.floor(height * dpr);
+    ctx.scale(dpr, dpr);
+
+    const colors = ["#ff5ca8", "#ffaa55", "#5865f2", "#a855f7", "#38bdf8", "#ffffff"];
+    const pieces = Array.from({ length: 95 }, () => ({
+      x: width * 0.5 + (Math.random() - 0.5) * width * 0.45,
+      y: height * 0.35 + (Math.random() - 0.5) * 120,
+      vx: (Math.random() - 0.5) * 11,
+      vy: -Math.random() * 10 - 3,
+      w: Math.random() * 8 + 5,
+      h: Math.random() * 5 + 3,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.24,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1
+    }));
+
+    let frame = 0;
+    const render = () => {
+      frame += 1;
+      ctx.clearRect(0, 0, width, height);
+      let alive = false;
+
+      for (const p of pieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.24;
+        p.vx *= 0.99;
+        p.rot += p.vrot;
+        if (frame > 85) p.alpha -= 0.015;
+
+        if (p.alpha > 0 && p.y < height + 40) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+      }
+
+      if (alive && frame < 190) {
+        window.requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+      }
+    };
+
+    window.requestAnimationFrame(render);
+  }
+
   // --- Event Listeners ---
 
-  // Preload Video 2 once Video 1 is actively playing
   video1.addEventListener("playing", () => {
     preloadVideo(video2);
   }, { once: true });
 
-  // Video 1 finishes -> seamlessly start Video 2 + Loading HUD
   video1.addEventListener("ended", enterPhase2);
   video1.addEventListener("timeupdate", () => {
     if (
@@ -318,11 +423,18 @@
     }
   });
 
-  // Fallback ended listeners for Video 2 & Video 3
   video2.addEventListener("ended", pauseAt42);
-  video3.addEventListener("ended", reachReady100);
 
-  // Video 4 holds smoothly on final frame at the end
+  video3.addEventListener("ended", () => {
+    if (state === "LOAD_2") {
+      reachReady100();
+    } else if (state === "READY_100") {
+      video3.currentTime = 0;
+      safePlay(video3);
+    }
+  });
+
+  video4.addEventListener("ended", handleFinalVideoEnded);
   video4.addEventListener("timeupdate", () => {
     if (
       state === "FINAL" &&
@@ -330,11 +442,10 @@
       video4.duration > 0 &&
       video4.currentTime >= video4.duration - FREEZE_MARGIN_SEC
     ) {
-      video4.pause();
+      handleFinalVideoEnded();
     }
   });
 
-  // Join Group & Start buttons
   joinBtn.addEventListener("click", () => {
     handleJoinAction(false);
   });
@@ -342,6 +453,20 @@
   startBtn.addEventListener("click", () => {
     startFinalScene();
   });
+
+  // Copy bait link helper on prank screen
+  if (copyLinkBtn && copyLinkLabel) {
+    copyLinkBtn.addEventListener("click", () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(SITE_URL).then(() => {
+          copyLinkLabel.textContent = "Copied! Go prank 'em 🔥";
+          window.setTimeout(() => {
+            copyLinkLabel.textContent = "Copy Bait Link";
+          }, 2200);
+        }).catch(() => {});
+      }
+    });
+  }
 
   // Detect tab switch away & return after clicking Join Group
   document.addEventListener("visibilitychange", () => {
@@ -373,9 +498,14 @@
     }
   });
 
-  // Keyboard Enter key support matching the reference "Enter ↵" keycap
+  // Keyboard interactions (Enter for buttons, ANY key after Video 4 ends -> Prank reveal)
   document.addEventListener("keydown", (event) => {
     unlockAudio();
+    if (state === "FINAL_ENDED") {
+      event.preventDefault();
+      showPrankReveal();
+      return;
+    }
     if (event.key === "Enter") {
       if (state === "PAUSED_42") {
         event.preventDefault();
@@ -387,8 +517,20 @@
     }
   });
 
-  // Unlock sound cleanly on first user interaction anywhere
-  document.addEventListener("pointerdown", unlockAudio, { once: true });
+  // Any mouse click / touch / mouse move after Video 4 ends -> Prank reveal
+  document.addEventListener("pointerdown", () => {
+    unlockAudio();
+    if (state === "FINAL_ENDED") {
+      showPrankReveal();
+    }
+  });
+
+  document.addEventListener("mousemove", () => {
+    if (state === "FINAL_ENDED" && Date.now() - finalEndedAt > 250) {
+      showPrankReveal();
+    }
+  });
+
   if (audioBtn) {
     audioBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -396,7 +538,6 @@
     });
   }
 
-  // Prevent dragging or accidental selection
   document.addEventListener("dragstart", (e) => e.preventDefault());
 
   // Start Video 1 immediately on load
