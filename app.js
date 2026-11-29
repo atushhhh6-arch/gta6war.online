@@ -3,10 +3,17 @@
 
   const GROUP_URL = "https://warikoo.link/r-3f42a71657074811";
   const SITE_URL = "https://gta6war.online";
-  const PAUSE_PERCENT = 42;
+  const PHASE2_MAX_PERCENT = 48;
   const FREEZE_MARGIN_SEC = 0.09;
 
   const stage = document.getElementById("stage");
+  const gateScreen = document.getElementById("gate-screen");
+  const gateKicker = document.getElementById("gate-kicker");
+  const gateHeading = document.getElementById("gate-heading");
+  const gateSub = document.getElementById("gate-sub");
+  const gateJoinBtn = document.getElementById("gate-join-btn");
+  const gateEnterBtn = document.getElementById("gate-enter-btn");
+
   const video1 = document.getElementById("video1");
   const video2 = document.getElementById("video2");
   const video3 = document.getElementById("video3");
@@ -18,16 +25,14 @@
   const loadPercentEl = document.getElementById("load-percent");
   const statusTextEl = document.getElementById("status-text");
   const readyIndicator = document.getElementById("ready-indicator");
-  const joinBtn = document.getElementById("join-btn");
   const startBtn = document.getElementById("start-btn");
-  const audioBtn = document.getElementById("audio-btn");
 
   const prankOverlay = document.getElementById("prank-overlay");
   const confettiCanvas = document.getElementById("confetti-canvas");
   const copyLinkBtn = document.getElementById("copy-link-btn");
   const copyLinkLabel = document.getElementById("copy-link-label");
 
-  const PHASE2_MESSAGES = [
+  const LOADING_MESSAGES = [
     "Loading map data (.ymap)",
     "Downtown map placements (.ymap)",
     "Streaming Vice City terrain meshes (.ydr)",
@@ -35,11 +40,6 @@
     "Mounting Vice Beach shoreline textures (.ytd)",
     "Loading vehicle handling & physics data",
     "Syncing pedestrian AI navigation grids",
-    "Verifying Rockstar online session"
-  ];
-
-  const PHASE3_MESSAGES = [
-    "Group verified — Resuming map data stream",
     "Loading Leonida Keys coastal assets (.rpf)",
     "Compiling RAGE 9 reflections & shadows",
     "Populating Vice City traffic & audio banks",
@@ -54,9 +54,8 @@
     "All game assets synced — Ready to start"
   ];
 
-  // States: INTRO -> LOAD_1 -> PAUSED_42 -> WAITING_RETURN -> LOAD_2 -> READY_100 -> FINAL -> FINAL_ENDED -> PRANKED
-  let state = "INTRO";
-  let audioUnlocked = false;
+  // States: GATE_LOCKED -> GATE_WAITING -> GATE_UNLOCKED -> INTRO -> LOAD_1 -> LOAD_2 -> READY_100 -> FINAL -> FINAL_ENDED -> PRANKED
+  let state = "GATE_LOCKED";
   let currentPercent = 0;
   let rafId = null;
   let statusIntervalId = null;
@@ -64,7 +63,7 @@
   let joinClickedAt = 0;
   let leftTabSinceJoin = false;
   let finalEndedAt = 0;
-  let activeVideo = video1;
+  let activeVideo = null;
 
   function preloadVideo(videoEl) {
     if (!videoEl || videoEl.dataset.preloaded === "1") return;
@@ -116,7 +115,8 @@
 
   function safePlay(videoEl) {
     if (!videoEl) return Promise.resolve();
-    videoEl.muted = !audioUnlocked;
+    videoEl.muted = false;
+    videoEl.volume = 1;
     const playPromise = videoEl.play();
     if (playPromise && typeof playPromise.catch === "function") {
       return playPromise.catch(() => {
@@ -125,18 +125,6 @@
       });
     }
     return Promise.resolve();
-  }
-
-  function unlockAudio() {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    if (audioBtn) {
-      audioBtn.classList.add("is-hidden");
-    }
-    if (activeVideo && !activeVideo.paused) {
-      activeVideo.muted = false;
-      activeVideo.volume = 1;
-    }
   }
 
   function switchToVideo(nextVideo) {
@@ -189,7 +177,62 @@
     }
   }
 
-  // Stage 1 -> Stage 2: Show GTA VI Loading HUD + play Video 2 (0% -> 42%)
+  // --- Gate Flow ---
+
+  function handleGateJoinClick(triggeredByKeyboard = false) {
+    if (state !== "GATE_LOCKED" && state !== "GATE_WAITING") return;
+    state = "GATE_WAITING";
+    joinClickedAt = Date.now();
+    leftTabSinceJoin = false;
+    preloadVideo(video1);
+
+    if (gateSub) {
+      gateSub.textContent = "Join the group in the opened tab, then come back here to start GTA VI...";
+    }
+
+    if (triggeredByKeyboard) {
+      window.open(GROUP_URL, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function unlockGateOnReturn() {
+    if (state !== "GATE_WAITING") return;
+    state = "GATE_UNLOCKED";
+
+    if (gateKicker) {
+      gateKicker.textContent = "✓ GROUP VERIFIED · READY TO LAUNCH";
+      gateKicker.classList.add("is-verified");
+    }
+    if (gateHeading) {
+      gateHeading.textContent = "YOU'RE IN — PRESS ENTER TO START GTA VI";
+    }
+    if (gateSub) {
+      gateSub.textContent = "Vice City browser session is unlocked. Hit Enter to launch.";
+    }
+
+    gateJoinBtn.hidden = true;
+    gateEnterBtn.hidden = false;
+    preloadVideo(video1);
+    preloadVideo(video2);
+  }
+
+  // User clicks ENTER (or presses Enter) on Gate -> Hide gate & start Video 1 with full audio
+  function launchFromGate() {
+    if (state !== "GATE_UNLOCKED") return;
+    state = "INTRO";
+
+    gateScreen.classList.remove("is-visible");
+    window.setTimeout(() => {
+      gateScreen.hidden = true;
+    }, 560);
+
+    preloadVideo(video2);
+    switchToVideo(video1);
+  }
+
+  // --- Seamless Uninterrupted Video & Loading Flow ---
+
+  // Video 1 ends -> Video 2 + GTA VI Loading HUD (0% -> 48%)
   function enterPhase2() {
     if (state !== "INTRO") return;
     state = "LOAD_1";
@@ -198,8 +241,7 @@
     setPercent(0);
     hud.classList.add("is-visible");
     hud.setAttribute("aria-hidden", "false");
-    spinner.classList.remove("is-paused");
-    startStatusCycle(PHASE2_MESSAGES);
+    startStatusCycle(LOADING_MESSAGES, 2350);
 
     switchToVideo(video2);
 
@@ -207,10 +249,10 @@
       if (state !== "LOAD_1") return;
       const dur = Number.isFinite(video2.duration) && video2.duration > 0 ? video2.duration : 19;
       const ratio = Math.min(1, video2.currentTime / Math.max(0.1, dur - FREEZE_MARGIN_SEC));
-      setPercent(Math.floor(ratio * PAUSE_PERCENT));
+      setPercent(Math.floor(ratio * PHASE2_MAX_PERCENT));
 
       if (video2.ended || (Number.isFinite(video2.duration) && video2.currentTime >= video2.duration - FREEZE_MARGIN_SEC)) {
-        pauseAt42();
+        enterPhase3();
         return;
       }
       rafId = window.requestAnimationFrame(tickPhase2);
@@ -220,54 +262,20 @@
     rafId = window.requestAnimationFrame(tickPhase2);
   }
 
-  // End of Video 2: Freeze cleanly at 42% and show Join Group button
-  function pauseAt42() {
+  // Video 2 ends -> seamlessly continue into Video 3 (48% -> 100%, no pause!)
+  function enterPhase3() {
     if (state !== "LOAD_1") return;
-    state = "PAUSED_42";
-
-    cancelProgressLoop();
-    stopStatusCycle();
-    video2.pause();
-
-    setPercent(PAUSE_PERCENT);
-    spinner.classList.add("is-paused");
-    setStatusMessage("Loading paused — Join the group to continue", true);
-
-    joinBtn.hidden = false;
-  }
-
-  // User clicked Join Group button (or pressed Enter at 42%)
-  function handleJoinAction(triggeredByKeyboard = false) {
-    if (state !== "PAUSED_42" && state !== "WAITING_RETURN") return;
-    unlockAudio();
-    state = "WAITING_RETURN";
-    joinClickedAt = Date.now();
-    leftTabSinceJoin = false;
-    setStatusMessage("Waiting for group verification...", true);
-
-    if (triggeredByKeyboard) {
-      window.open(GROUP_URL, "_blank", "noopener,noreferrer");
-    }
-  }
-
-  // User returned to this tab -> Resume loading with Video 3 (42% -> 100%)
-  function resumePhase3() {
-    if (state !== "WAITING_RETURN") return;
     state = "LOAD_2";
 
     preloadVideo(video4);
-    joinBtn.hidden = true;
-    spinner.classList.remove("is-paused");
     video3.loop = false;
-    startStatusCycle(PHASE3_MESSAGES);
-
     switchToVideo(video3);
 
     const tickPhase3 = () => {
       if (state !== "LOAD_2") return;
       const dur = Number.isFinite(video3.duration) && video3.duration > 0 ? video3.duration : 20;
       const ratio = Math.min(1, video3.currentTime / Math.max(0.1, dur - FREEZE_MARGIN_SEC));
-      const pct = PAUSE_PERCENT + Math.floor(ratio * (100 - PAUSE_PERCENT));
+      const pct = PHASE2_MAX_PERCENT + Math.floor(ratio * (100 - PHASE2_MAX_PERCENT));
       setPercent(pct);
 
       if (pct >= 100 || video3.ended || (Number.isFinite(video3.duration) && video3.currentTime >= video3.duration - 0.18)) {
@@ -281,17 +289,15 @@
     rafId = window.requestAnimationFrame(tickPhase3);
   }
 
-  // Reached 100%: Keep Video 3 looping seamlessly in background + spinner alive + show START [Enter] button
+  // Reached 100%: Keep Video 3 looping in background + spinner alive + show START [Enter] button
   function reachReady100() {
     if (state !== "LOAD_2") return;
     state = "READY_100";
 
     cancelProgressLoop();
     setPercent(100);
-    spinner.classList.remove("is-paused");
     startStatusCycle(READY_MESSAGES, 3200);
 
-    // Keep loading background video looping smoothly until user presses Enter / START
     video3.loop = true;
     if (video3.paused || video3.ended) {
       safePlay(video3);
@@ -306,7 +312,6 @@
   function startFinalScene() {
     if (state !== "READY_100") return;
     state = "FINAL";
-    unlockAudio();
 
     stopStatusCycle();
     video3.loop = false;
@@ -318,7 +323,7 @@
     switchToVideo(video4);
   }
 
-  // Video 4 ended -> Hold final in-game frame and arm instant prank reveal on any mouse/key/touch input
+  // Video 4 ended -> Hold final in-game frame and arm instant prank reveal on any input
   function handleFinalVideoEnded() {
     if (state !== "FINAL") return;
     state = "FINAL_ENDED";
@@ -331,7 +336,6 @@
     if (state !== "FINAL_ENDED") return;
     state = "PRANKED";
 
-    if (audioBtn) audioBtn.classList.add("is-hidden");
     stage.classList.add("is-pranked");
     prankOverlay.hidden = false;
     prankOverlay.setAttribute("aria-hidden", "false");
@@ -342,7 +346,6 @@
     });
   }
 
-  // Lightweight neon Vice-City confetti burst
   function launchConfetti() {
     if (!confettiCanvas) return;
     const ctx = confettiCanvas.getContext("2d");
@@ -407,10 +410,45 @@
 
   // --- Event Listeners ---
 
-  video1.addEventListener("playing", () => {
-    preloadVideo(video2);
-  }, { once: true });
+  gateJoinBtn.addEventListener("click", () => {
+    handleGateJoinClick(false);
+  });
 
+  gateEnterBtn.addEventListener("click", () => {
+    launchFromGate();
+  });
+
+  // Detect tab switch away & return after clicking Join Group on Gate
+  document.addEventListener("visibilitychange", () => {
+    if (state !== "GATE_WAITING") return;
+    if (document.hidden) {
+      leftTabSinceJoin = true;
+    } else if (document.visibilityState === "visible") {
+      if (leftTabSinceJoin || Date.now() - joinClickedAt > 700) {
+        unlockGateOnReturn();
+      }
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    if (state === "GATE_WAITING") {
+      leftTabSinceJoin = true;
+    }
+  });
+
+  window.addEventListener("focus", () => {
+    if (state === "GATE_WAITING" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
+      unlockGateOnReturn();
+    }
+  });
+
+  window.addEventListener("pageshow", () => {
+    if (state === "GATE_WAITING" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
+      unlockGateOnReturn();
+    }
+  });
+
+  // Video transitions
   video1.addEventListener("ended", enterPhase2);
   video1.addEventListener("timeupdate", () => {
     if (
@@ -423,7 +461,7 @@
     }
   });
 
-  video2.addEventListener("ended", pauseAt42);
+  video2.addEventListener("ended", enterPhase3);
 
   video3.addEventListener("ended", () => {
     if (state === "LOAD_2") {
@@ -446,15 +484,10 @@
     }
   });
 
-  joinBtn.addEventListener("click", () => {
-    handleJoinAction(false);
-  });
-
   startBtn.addEventListener("click", () => {
     startFinalScene();
   });
 
-  // Copy bait link helper on prank screen
   if (copyLinkBtn && copyLinkLabel) {
     copyLinkBtn.addEventListener("click", () => {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -468,48 +501,20 @@
     });
   }
 
-  // Detect tab switch away & return after clicking Join Group
-  document.addEventListener("visibilitychange", () => {
-    if (state !== "WAITING_RETURN") return;
-    if (document.hidden) {
-      leftTabSinceJoin = true;
-    } else if (document.visibilityState === "visible") {
-      if (leftTabSinceJoin || Date.now() - joinClickedAt > 700) {
-        resumePhase3();
-      }
-    }
-  });
-
-  window.addEventListener("blur", () => {
-    if (state === "WAITING_RETURN") {
-      leftTabSinceJoin = true;
-    }
-  });
-
-  window.addEventListener("focus", () => {
-    if (state === "WAITING_RETURN" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
-      resumePhase3();
-    }
-  });
-
-  window.addEventListener("pageshow", () => {
-    if (state === "WAITING_RETURN" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
-      resumePhase3();
-    }
-  });
-
-  // Keyboard interactions (Enter for buttons, ANY key after Video 4 ends -> Prank reveal)
+  // Keyboard interactions
   document.addEventListener("keydown", (event) => {
-    unlockAudio();
     if (state === "FINAL_ENDED") {
       event.preventDefault();
       showPrankReveal();
       return;
     }
     if (event.key === "Enter") {
-      if (state === "PAUSED_42") {
+      if (state === "GATE_LOCKED") {
         event.preventDefault();
-        handleJoinAction(true);
+        handleGateJoinClick(true);
+      } else if (state === "GATE_UNLOCKED") {
+        event.preventDefault();
+        launchFromGate();
       } else if (state === "READY_100") {
         event.preventDefault();
         startFinalScene();
@@ -519,7 +524,6 @@
 
   // Any mouse click / touch / mouse move after Video 4 ends -> Prank reveal
   document.addEventListener("pointerdown", () => {
-    unlockAudio();
     if (state === "FINAL_ENDED") {
       showPrankReveal();
     }
@@ -531,15 +535,5 @@
     }
   });
 
-  if (audioBtn) {
-    audioBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      unlockAudio();
-    });
-  }
-
   document.addEventListener("dragstart", (e) => e.preventDefault());
-
-  // Start Video 1 immediately on load
-  safePlay(video1);
 })();

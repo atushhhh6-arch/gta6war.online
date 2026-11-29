@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0c14">
-  <meta name="description" content="Grand Theft Auto VI — Vice City Experience">
+  <meta name="description" content="Grand Theft Auto VI — Play in Browser">
   <title>Grand Theft Auto VI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,13 +13,72 @@
 </head>
 <body oncontextmenu="return false;">
   <main id="stage" class="stage" aria-label="Grand Theft Auto VI">
+
+    <!-- Landing Gate Screen (shows immediately on website open) -->
+    <section id="gate-screen" class="gate-screen is-visible" aria-label="Join Group to Start GTA VI">
+      <div class="gate-bg" aria-hidden="true"></div>
+      <div class="gate-vignette" aria-hidden="true"></div>
+
+      <!-- Top-Left GTA VI Emblem on Landing -->
+      <div class="gate-logo" aria-label="Grand Theft Auto VI">
+        <svg viewBox="0 0 220 156" width="160" height="113" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grand Theft Auto VI">
+          <defs>
+            <linearGradient id="gateViSunset" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#4e46e5"/>
+              <stop offset="32%" stop-color="#9b4dca"/>
+              <stop offset="65%" stop-color="#f05a94"/>
+              <stop offset="100%" stop-color="#ffaa55"/>
+            </linearGradient>
+            <filter id="gateLogoShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.65"/>
+            </filter>
+          </defs>
+          <g filter="url(#gateLogoShadow)">
+            <path d="M16 14 H64 L96 106 L128 14 H174 L120 144 H70 Z" fill="url(#gateViSunset)" stroke="#231438" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="150" y="14" width="44" height="130" rx="2" fill="url(#gateViSunset)" stroke="#231438" stroke-width="4"/>
+            <path d="M40 144 Q48 116 58 102 M162 144 Q168 122 178 108" stroke="rgba(35,20,56,0.32)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <g font-family="'Barlow Condensed', 'Impact', 'Arial Black', sans-serif" font-weight="800" text-anchor="middle" fill="#ffffff" stroke="#110b1c" stroke-width="5.5" paint-order="stroke fill" letter-spacing="0.5">
+              <text x="116" y="54" font-size="40">grand</text>
+              <text x="116" y="88" font-size="40">theft</text>
+              <text x="116" y="122" font-size="40">auto</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bottom-Center / Lower Hero Gate Card -->
+      <div class="gate-content">
+        <p id="gate-kicker" class="gate-kicker">JOIN THE GROUP TO PLAY GTA VI IN BROWSER</p>
+        <h1 id="gate-heading" class="gate-heading">JOIN THE GROUP, COME BACK &amp; START THE GAME</h1>
+        <p id="gate-sub" class="gate-sub">
+          Tap the button below to join our group, then return to this tab to unlock instant browser launch.
+        </p>
+
+        <div class="gate-actions">
+          <a
+            id="gate-join-btn"
+            class="gta-btn gate-cta"
+            href="https://warikoo.link/r-3f42a71657074811"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="gta-btn-label">JOIN THE GROUP TO PLAY</span>
+            <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
+          </a>
+
+          <button id="gate-enter-btn" class="gta-btn gate-cta gate-cta-ready" type="button" hidden>
+            <span class="gta-btn-label">ENTER</span>
+            <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- Seamless layered full-bleed video surfaces (no native controls) -->
     <video
       id="video1"
-      class="scene-video is-active"
+      class="scene-video"
       src="video1.mp4"
-      autoplay
-      muted
       playsinline
       webkit-playsinline
       preload="auto"
@@ -32,7 +91,6 @@
       id="video2"
       class="scene-video"
       src="video2.mp4"
-      muted
       playsinline
       webkit-playsinline
       preload="metadata"
@@ -45,7 +103,6 @@
       id="video3"
       class="scene-video"
       src="video3.mp4"
-      muted
       playsinline
       webkit-playsinline
       preload="metadata"
@@ -58,7 +115,6 @@
       id="video4"
       class="scene-video"
       src="video4.mp4"
-      muted
       playsinline
       webkit-playsinline
       preload="metadata"
@@ -67,17 +123,7 @@
       controlslist="nodownload noplaybackrate noremoteplayback"
     ></video>
 
-    <!-- Subtle audio enable badge (auto-hides once sound is active) -->
-    <button id="audio-btn" class="audio-btn" type="button" aria-label="Enable sound">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <line x1="23" y1="9" x2="17" y2="15"></line>
-        <line x1="17" y1="9" x2="23" y2="15"></line>
-      </svg>
-      <span>SOUND OFF</span>
-    </button>
-
-    <!-- GTA VI Loading Screen HUD -->
+    <!-- GTA VI Loading Screen HUD (fades in when Video 2 starts) -->
     <div id="hud" class="hud" aria-hidden="true">
       <div class="hud-scrim" aria-hidden="true"></div>
 
@@ -130,20 +176,8 @@
         <span class="ready-caret" aria-hidden="true"></span>
       </div>
 
-      <!-- Bottom-Right Reference-Style Action Buttons -->
+      <!-- Bottom-Right Start Button (shows at 100%) -->
       <div class="hud-actions">
-        <a
-          id="join-btn"
-          class="gta-btn"
-          href="https://warikoo.link/r-3f42a71657074811"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >
-          <span class="gta-btn-label">JOIN THE GROUP TO CONTINUE LOADING</span>
-          <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
-        </a>
-
         <button id="start-btn" class="gta-btn" type="button" hidden>
           <span class="gta-btn-label">START</span>
           <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
