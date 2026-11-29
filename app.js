@@ -1,19 +1,11 @@
 (() => {
   "use strict";
 
-  const GROUP_URL = "https://warikoo.link/r-3f42a71657074811";
   const SITE_URL = "https://gta6war.online";
   const PHASE2_MAX_PERCENT = 48;
   const FREEZE_MARGIN_SEC = 0.09;
 
   const stage = document.getElementById("stage");
-  const gateScreen = document.getElementById("gate-screen");
-  const gateKicker = document.getElementById("gate-kicker");
-  const gateHeading = document.getElementById("gate-heading");
-  const gateSub = document.getElementById("gate-sub");
-  const gateJoinBtn = document.getElementById("gate-join-btn");
-  const gateEnterBtn = document.getElementById("gate-enter-btn");
-
   const video1 = document.getElementById("video1");
   const video2 = document.getElementById("video2");
   const video3 = document.getElementById("video3");
@@ -21,11 +13,11 @@
   const allVideos = [video1, video2, video3, video4];
 
   const hud = document.getElementById("hud");
-  const spinner = document.getElementById("spinner");
   const loadPercentEl = document.getElementById("load-percent");
   const statusTextEl = document.getElementById("status-text");
   const readyIndicator = document.getElementById("ready-indicator");
   const startBtn = document.getElementById("start-btn");
+  const audioBtn = document.getElementById("audio-btn");
 
   const prankOverlay = document.getElementById("prank-overlay");
   const confettiCanvas = document.getElementById("confetti-canvas");
@@ -54,16 +46,15 @@
     "All game assets synced — Ready to start"
   ];
 
-  // States: GATE_LOCKED -> GATE_WAITING -> GATE_UNLOCKED -> INTRO -> LOAD_1 -> LOAD_2 -> READY_100 -> FINAL -> FINAL_ENDED -> PRANKED
-  let state = "GATE_LOCKED";
+  // States: INTRO -> LOAD_1 -> LOAD_2 -> READY_100 -> FINAL -> FINAL_ENDED -> PRANKED
+  let state = "INTRO";
+  let audioUnlocked = false;
   let currentPercent = 0;
   let rafId = null;
   let statusIntervalId = null;
   let statusIndex = 0;
-  let joinClickedAt = 0;
-  let leftTabSinceJoin = false;
   let finalEndedAt = 0;
-  let activeVideo = null;
+  let activeVideo = video1;
 
   function preloadVideo(videoEl) {
     if (!videoEl || videoEl.dataset.preloaded === "1") return;
@@ -115,8 +106,7 @@
 
   function safePlay(videoEl) {
     if (!videoEl) return Promise.resolve();
-    videoEl.muted = false;
-    videoEl.volume = 1;
+    videoEl.muted = !audioUnlocked;
     const playPromise = videoEl.play();
     if (playPromise && typeof playPromise.catch === "function") {
       return playPromise.catch(() => {
@@ -125,6 +115,18 @@
       });
     }
     return Promise.resolve();
+  }
+
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    if (audioBtn) {
+      audioBtn.classList.add("is-hidden");
+    }
+    if (activeVideo && !activeVideo.paused) {
+      activeVideo.muted = false;
+      activeVideo.volume = 1;
+    }
   }
 
   function switchToVideo(nextVideo) {
@@ -177,61 +179,6 @@
     }
   }
 
-  // --- Gate Flow ---
-
-  function handleGateJoinClick(triggeredByKeyboard = false) {
-    if (state !== "GATE_LOCKED" && state !== "GATE_WAITING") return;
-    state = "GATE_WAITING";
-    joinClickedAt = Date.now();
-    leftTabSinceJoin = false;
-    preloadVideo(video1);
-
-    if (gateSub) {
-      gateSub.textContent = "Join the group in the opened tab, then come back here to start GTA VI...";
-    }
-
-    if (triggeredByKeyboard) {
-      window.open(GROUP_URL, "_blank", "noopener,noreferrer");
-    }
-  }
-
-  function unlockGateOnReturn() {
-    if (state !== "GATE_WAITING") return;
-    state = "GATE_UNLOCKED";
-
-    if (gateKicker) {
-      gateKicker.textContent = "✓ GROUP VERIFIED · READY TO LAUNCH";
-      gateKicker.classList.add("is-verified");
-    }
-    if (gateHeading) {
-      gateHeading.textContent = "YOU'RE IN — PRESS ENTER TO START GTA VI";
-    }
-    if (gateSub) {
-      gateSub.textContent = "Vice City browser session is unlocked. Hit Enter to launch.";
-    }
-
-    gateJoinBtn.hidden = true;
-    gateEnterBtn.hidden = false;
-    preloadVideo(video1);
-    preloadVideo(video2);
-  }
-
-  // User clicks ENTER (or presses Enter) on Gate -> Hide gate & start Video 1 with full audio
-  function launchFromGate() {
-    if (state !== "GATE_UNLOCKED") return;
-    state = "INTRO";
-
-    gateScreen.classList.remove("is-visible");
-    window.setTimeout(() => {
-      gateScreen.hidden = true;
-    }, 560);
-
-    preloadVideo(video2);
-    switchToVideo(video1);
-  }
-
-  // --- Seamless Uninterrupted Video & Loading Flow ---
-
   // Video 1 ends -> Video 2 + GTA VI Loading HUD (0% -> 48%)
   function enterPhase2() {
     if (state !== "INTRO") return;
@@ -262,7 +209,7 @@
     rafId = window.requestAnimationFrame(tickPhase2);
   }
 
-  // Video 2 ends -> seamlessly continue into Video 3 (48% -> 100%, no pause!)
+  // Video 2 ends -> seamlessly continue into Video 3 (48% -> 100%)
   function enterPhase3() {
     if (state !== "LOAD_1") return;
     state = "LOAD_2";
@@ -312,6 +259,7 @@
   function startFinalScene() {
     if (state !== "READY_100") return;
     state = "FINAL";
+    unlockAudio();
 
     stopStatusCycle();
     video3.loop = false;
@@ -336,6 +284,7 @@
     if (state !== "FINAL_ENDED") return;
     state = "PRANKED";
 
+    if (audioBtn) audioBtn.classList.add("is-hidden");
     stage.classList.add("is-pranked");
     prankOverlay.hidden = false;
     prankOverlay.setAttribute("aria-hidden", "false");
@@ -410,45 +359,10 @@
 
   // --- Event Listeners ---
 
-  gateJoinBtn.addEventListener("click", () => {
-    handleGateJoinClick(false);
-  });
+  video1.addEventListener("playing", () => {
+    preloadVideo(video2);
+  }, { once: true });
 
-  gateEnterBtn.addEventListener("click", () => {
-    launchFromGate();
-  });
-
-  // Detect tab switch away & return after clicking Join Group on Gate
-  document.addEventListener("visibilitychange", () => {
-    if (state !== "GATE_WAITING") return;
-    if (document.hidden) {
-      leftTabSinceJoin = true;
-    } else if (document.visibilityState === "visible") {
-      if (leftTabSinceJoin || Date.now() - joinClickedAt > 700) {
-        unlockGateOnReturn();
-      }
-    }
-  });
-
-  window.addEventListener("blur", () => {
-    if (state === "GATE_WAITING") {
-      leftTabSinceJoin = true;
-    }
-  });
-
-  window.addEventListener("focus", () => {
-    if (state === "GATE_WAITING" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
-      unlockGateOnReturn();
-    }
-  });
-
-  window.addEventListener("pageshow", () => {
-    if (state === "GATE_WAITING" && (leftTabSinceJoin || Date.now() - joinClickedAt > 900)) {
-      unlockGateOnReturn();
-    }
-  });
-
-  // Video transitions
   video1.addEventListener("ended", enterPhase2);
   video1.addEventListener("timeupdate", () => {
     if (
@@ -503,27 +417,21 @@
 
   // Keyboard interactions
   document.addEventListener("keydown", (event) => {
+    unlockAudio();
     if (state === "FINAL_ENDED") {
       event.preventDefault();
       showPrankReveal();
       return;
     }
-    if (event.key === "Enter") {
-      if (state === "GATE_LOCKED") {
-        event.preventDefault();
-        handleGateJoinClick(true);
-      } else if (state === "GATE_UNLOCKED") {
-        event.preventDefault();
-        launchFromGate();
-      } else if (state === "READY_100") {
-        event.preventDefault();
-        startFinalScene();
-      }
+    if (event.key === "Enter" && state === "READY_100") {
+      event.preventDefault();
+      startFinalScene();
     }
   });
 
   // Any mouse click / touch / mouse move after Video 4 ends -> Prank reveal
   document.addEventListener("pointerdown", () => {
+    unlockAudio();
     if (state === "FINAL_ENDED") {
       showPrankReveal();
     }
@@ -535,5 +443,15 @@
     }
   });
 
+  if (audioBtn) {
+    audioBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      unlockAudio();
+    });
+  }
+
   document.addEventListener("dragstart", (e) => e.preventDefault());
+
+  // Start Video 1 immediately on page open
+  safePlay(video1);
 })();
