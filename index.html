@@ -1,3 +1,157 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#180e29"><meta name="description" content="A GTA VI community browser challenge."><title>GTA6WAR | Browser Challenge</title><link rel="preconnect" href="https://www.rockstargames.com"><link rel="stylesheet" href="styles.css"></head>
-<body class="home"><main class="hero"><div class="hero-content"><p class="eyebrow">GTA6WAR · COMMUNITY CHALLENGE</p><h1>GTA VI<br><span>Browser Challenge</span></h1><p class="intro">A surprise awaits. Visit the sponsor link, then return here to reveal it.</p><div id="first"><a id="sponsor" class="button primary" href="https://warikoo.link/r-3f42a71657074811" target="_blank" rel="noopener noreferrer sponsored nofollow">Visit Sponsor &amp; Reveal Surprise <span aria-hidden="true">↗</span></a><p class="note">Opens an external promotional page in a new tab. No purchase or group membership is required.</p></div><div id="next" hidden><p class="unlocked" role="status">✓ Ready to reveal</p><a class="button primary" href="prank.html">Reveal Surprise <span aria-hidden="true">→</span></a></div><noscript><a class="button" href="prank.html">Continue to the surprise</a></noscript></div></main><footer>Independent fan experience. No actual game access. Artwork belongs to its respective owners.</footer><script src="app.js" defer></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0c14">
+  <meta name="description" content="Grand Theft Auto VI — Vice City Experience">
+  <title>Grand Theft Auto VI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body oncontextmenu="return false;">
+  <main id="stage" class="stage" aria-label="Grand Theft Auto VI">
+    <!-- Seamless layered full-bleed video surfaces (no native controls) -->
+    <video
+      id="video1"
+      class="scene-video is-active"
+      src="video1.mp4"
+      autoplay
+      muted
+      playsinline
+      webkit-playsinline
+      preload="auto"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload noplaybackrate noremoteplayback"
+    ></video>
+
+    <video
+      id="video2"
+      class="scene-video"
+      src="video2.mp4"
+      muted
+      playsinline
+      webkit-playsinline
+      preload="metadata"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload noplaybackrate noremoteplayback"
+    ></video>
+
+    <video
+      id="video3"
+      class="scene-video"
+      src="video3.mp4"
+      muted
+      playsinline
+      webkit-playsinline
+      preload="metadata"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload noplaybackrate noremoteplayback"
+    ></video>
+
+    <video
+      id="video4"
+      class="scene-video"
+      src="video4.mp4"
+      muted
+      playsinline
+      webkit-playsinline
+      preload="metadata"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload noplaybackrate noremoteplayback"
+    ></video>
+
+    <!-- Subtle audio enable badge (auto-hides once sound is active) -->
+    <button id="audio-btn" class="audio-btn" type="button" aria-label="Enable sound">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <span>SOUND OFF</span>
+    </button>
+
+    <!-- GTA VI Loading Screen HUD (fades in when Video 2 starts) -->
+    <div id="hud" class="hud" aria-hidden="true">
+      <div class="hud-scrim" aria-hidden="true"></div>
+
+      <!-- Top-Left GTA VI Emblem -->
+      <div class="hud-logo" aria-label="Grand Theft Auto VI">
+        <svg viewBox="0 0 220 156" width="168" height="119" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grand Theft Auto VI">
+          <defs>
+            <linearGradient id="viSunset" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#4e46e5"/>
+              <stop offset="32%" stop-color="#9b4dca"/>
+              <stop offset="65%" stop-color="#f05a94"/>
+              <stop offset="100%" stop-color="#ffaa55"/>
+            </linearGradient>
+            <filter id="logoShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.6"/>
+            </filter>
+          </defs>
+          <g filter="url(#logoShadow)">
+            <path d="M16 14 H64 L96 106 L128 14 H174 L120 144 H70 Z" fill="url(#viSunset)" stroke="#231438" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="150" y="14" width="44" height="130" rx="2" fill="url(#viSunset)" stroke="#231438" stroke-width="4"/>
+            <path d="M40 144 Q48 116 58 102 M162 144 Q168 122 178 108" stroke="rgba(35,20,56,0.32)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <g font-family="'Barlow Condensed', 'Impact', 'Arial Black', sans-serif" font-weight="800" text-anchor="middle" fill="#ffffff" stroke="#110b1c" stroke-width="5.5" paint-order="stroke fill" letter-spacing="0.5">
+              <text x="116" y="54" font-size="40">grand</text>
+              <text x="116" y="88" font-size="40">theft</text>
+              <text x="116" y="122" font-size="40">auto</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bottom-Left Loading Spinner + Percentage + Animated Status -->
+      <div class="hud-status" role="status" aria-live="polite">
+        <div class="loading-row">
+          <span id="spinner" class="spinner" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24">
+              <circle cx="14" cy="14" r="10.5" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.8"></circle>
+              <path d="M14 3.5 A10.5 10.5 0 1 1 5.2 19.8" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span class="loading-text">LOADING (<span id="load-percent">0</span>%)</span>
+        </div>
+        <div class="status-line-wrap">
+          <p id="status-text" class="status-text">Loading map data (.ymap)</p>
+        </div>
+      </div>
+
+      <!-- Bottom-Center Ready Indicator -->
+      <div id="ready-indicator" class="ready-indicator" aria-hidden="true">
+        <span class="ready-label">READY TO START</span>
+        <span class="ready-caret" aria-hidden="true"></span>
+      </div>
+
+      <!-- Bottom-Right Reference-Style Action Buttons -->
+      <div class="hud-actions">
+        <a
+          id="join-btn"
+          class="gta-btn"
+          href="https://warikoo.link/r-3f42a71657074811"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <span class="gta-btn-label">JOIN THE GROUP TO CONTINUE LOADING</span>
+          <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
+        </a>
+
+        <button id="start-btn" class="gta-btn" type="button" hidden>
+          <span class="gta-btn-label">START</span>
+          <span class="gta-keycap">Enter <span class="enter-arrow" aria-hidden="true">&#8629;</span></span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
